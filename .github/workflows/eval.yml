@@ -1,0 +1,29 @@
+# Manual-only CI. NOT wired to push/PR on purpose.
+#
+# groundwork-bench normally runs against a developer's *local, logged-in*
+# `claude` CLI (a subscription), which is not available on GitHub runners.
+# To run this in CI you would need an ANTHROPIC_API_KEY secret and a claude
+# install configured to use it. That is intentionally NOT set up here, so this
+# workflow only exists as a documented, dispatch-only stub and does not run.
+name: eval
+
+on:
+  workflow_dispatch:
+
+jobs:
+  eval:
+    # This job is a placeholder; enable it only once an ANTHROPIC_API_KEY
+    # secret is provisioned and you accept the API cost.
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run deterministic tests
+        run: make test
+      - name: Run eval (requires ANTHROPIC_API_KEY)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: make eval
