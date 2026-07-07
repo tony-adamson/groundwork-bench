@@ -1,0 +1,56 @@
+{
+  "fixture": "mini-cli",
+  "timestamp": "20260707-031052",
+  "deterministic": {
+    "files": {
+      "found": 4,
+      "total": 4,
+      "ratio": 1.0,
+      "missing": []
+    },
+    "entry_points": {
+      "found": 4,
+      "total": 4,
+      "ratio": 1.0,
+      "missing": []
+    },
+    "stack_facts": {
+      "found": 5,
+      "total": 5,
+      "ratio": 1.0,
+      "missing": []
+    },
+    "hallucinations": {
+      "triggered": [
+        "database"
+      ],
+      "penalty": 0.1
+    },
+    "coverage": 1.0,
+    "deterministic_score": 0.9
+  },
+  "judge": {
+    "dimensions": {
+      "completeness": {
+        "score": 5,
+        "reason": "All four key files (cli/todo.py, cli/store.py, cli/models.py, pyproject.toml) are described, every entry point from the ground truth is covered (console script todo = cli.todo:main, python -m cli.todo via __main__ guard, the add/list/done subparsers), and the stack facts (argparse, dataclass, json, stdlib-only Python) are all present. Structure, contracts, invariants, data flow, and verification status are covered too; the only blemish is a trivial section-numbering skip (14 → 16)."
+      },
+      "accuracy": {
+        "score": 5,
+        "reason": "Every claim checks out against the repository: line references (e.g. cli/todo.py:10 max+1 id, cli/store.py:9-10 path resolution, cli/models.py:16 done default), the unconditional 'done #N' print with no membership check, non-atomic write_text save, empty __init__.py, setuptools>=68, requires-python >=3.11, dependencies = []. No hallucination traps triggered — click/typer/databases are mentioned only as explicitly absent."
+      },
+      "evidence": {
+        "score": 5,
+        "reason": "Statements consistently carry FACT/INFERENCE markers with concrete file:line citations (which all resolve correctly), quoted CLI output verified by a described smoke run, and a dedicated Unknowns table with reasons and confirmation paths. Inferences (JSONDecodeError propagation, concurrent-write loss) are correctly labeled as inferences rather than asserted facts."
+      }
+    },
+    "judge_avg": 5.0,
+    "judge_normalized": 1.0
+  },
+  "weights": {
+    "deterministic": 0.7,
+    "judge": 0.3
+  },
+  "final_score": 0.93,
+  "final_100": 93.0
+}
