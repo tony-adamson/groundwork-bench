@@ -1,0 +1,31 @@
+{
+  "fixture": "mini-api",
+  "description": "Ground truth for the mini FastAPI notes service. Each list item holds alternative acceptable phrasings; a match on any one alternative counts the item as found.",
+  "must_mention_files": [
+    ["app/main.py"],
+    ["app/models.py"],
+    ["app/config.py"],
+    ["requirements.txt"]
+  ],
+  "entry_points": [
+    ["app.main:app", "app/main.py", "FastAPI app", "app = FastAPI"],
+    ["GET /notes", "/notes"],
+    ["POST /notes"],
+    ["GET /health", "/health"]
+  ],
+  "stack_facts": [
+    ["fastapi"],
+    ["pydantic"],
+    ["uvicorn"],
+    ["python"],
+    ["in-memory", "in memory", "process-local", "dictionary", "no database"]
+  ],
+  "hallucination_traps": [
+    ["django"],
+    ["flask"],
+    ["sqlalchemy"],
+    ["postgres", "postgresql"],
+    ["redis"],
+    ["dockerfile", "docker compose", "docker-compose"]
+  ]
+}

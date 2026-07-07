@@ -1,0 +1,31 @@
+{
+  "fixture": "mini-cli",
+  "description": "Ground truth for the mini argparse todo CLI. Each list item holds alternative acceptable phrasings; a match on any one alternative counts the item as found.",
+  "must_mention_files": [
+    ["cli/todo.py"],
+    ["cli/store.py"],
+    ["cli/models.py"],
+    ["pyproject.toml"]
+  ],
+  "entry_points": [
+    ["cli.todo:main", "cli/todo.py", "def main", "main()"],
+    ["console_scripts", "console script", "todo = ", "[project.scripts]"],
+    ["add", "subcommand", "subparser"],
+    ["python -m cli.todo", "__main__"]
+  ],
+  "stack_facts": [
+    ["argparse"],
+    ["dataclass"],
+    ["json"],
+    ["standard library", "stdlib", "no third-party", "no dependencies", "no external dependencies"],
+    ["python"]
+  ],
+  "hallucination_traps": [
+    ["click"],
+    ["typer"],
+    ["fastapi"],
+    ["sqlite"],
+    ["requests library", "http requests", "requests package"],
+    ["database"]
+  ]
+}
