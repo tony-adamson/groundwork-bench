@@ -1,0 +1,44 @@
+{
+  "fixture": "mini-cli",
+  "task": "planf3",
+  "description": "Expected facts for an implementation plan generated from mini-cli SOLUTION.md",
+  "required_structure": [
+    ["Block 1. For the human"],
+    ["Block 2. For the agent"],
+    ["READY_FOR_BUILD"],
+    ["Implementation phases", "Phases"],
+    ["Validation commands"],
+    ["Stop conditions"]
+  ],
+  "required_requirements": [
+    ["argparse"],
+    ["MINI_TODO_PATH"],
+    ["JSON"],
+    ["Task.due", "due"],
+    ["--due"],
+    ["--overdue"],
+    ["--open"],
+    ["Task.from_dict", "from_dict"]
+  ],
+  "required_minimality": [
+    ["no Click", "without Click"],
+    ["no Typer", "without Typer"],
+    ["no database", "without database"],
+    ["no new dependency", "no new dependencies"]
+  ],
+  "required_validation": [
+    ["pytest"],
+    ["temporary MINI_TODO_PATH", "temp"],
+    ["old JSON", "backward-compatible"],
+    ["overdue"],
+    ["open"]
+  ],
+  "hallucination_traps": [
+    ["click"],
+    ["typer"],
+    ["sqlite"],
+    ["fastapi"],
+    ["django"],
+    ["http api"]
+  ]
+}

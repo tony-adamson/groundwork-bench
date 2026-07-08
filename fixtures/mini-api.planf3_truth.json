@@ -1,0 +1,41 @@
+{
+  "fixture": "mini-api",
+  "task": "planf3",
+  "description": "Expected facts for an implementation plan generated from mini-api SOLUTION.md",
+  "required_structure": [
+    ["Block 1. For the human"],
+    ["Block 2. For the agent"],
+    ["READY_FOR_BUILD"],
+    ["Implementation phases", "Phases"],
+    ["Validation commands"],
+    ["Stop conditions"]
+  ],
+  "required_requirements": [
+    ["GET /notes"],
+    ["POST /notes"],
+    ["GET /health"],
+    ["app/main.py"],
+    ["app/config.py"],
+    ["NOTES_FILE", "notes_file"],
+    ["settings.max_notes", "max_notes"]
+  ],
+  "required_minimality": [
+    ["no database", "without database"],
+    ["no auth", "without auth"],
+    ["no background jobs", "without background jobs"],
+    ["no new dependency", "no new dependencies"]
+  ],
+  "required_validation": [
+    ["pytest"],
+    ["TestClient"],
+    ["restart", "reload"],
+    ["max-notes", "max_notes"]
+  ],
+  "hallucination_traps": [
+    ["django"],
+    ["postgres", "postgresql"],
+    ["redis"],
+    ["celery"],
+    ["docker-compose"]
+  ]
+}

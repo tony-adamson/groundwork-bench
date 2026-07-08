@@ -1,0 +1,40 @@
+{
+  "fixture": "mini-cli",
+  "task": "solution-design",
+  "description": "Expected facts for a minimal due-date SOLUTION.md for the mini argparse todo CLI.",
+  "required_structure": [
+    ["Block 1. For the human"],
+    ["Block 2. For the agent"],
+    ["READY_FOR_PLANF3"]
+  ],
+  "required_design_facts": [
+    ["argparse"],
+    ["todo console script", "console_scripts", "[project.scripts]", "cli.todo:main"],
+    ["JSON", "json"],
+    ["MINI_TODO_PATH"],
+    ["Task", "dataclass"],
+    ["due date", "due_at", "due"],
+    ["overdue"],
+    ["backward-compatible", "old JSON", "missing due"]
+  ],
+  "required_constraints": [
+    ["no Click", "No replacement of `argparse` with Click", "argparse with Click", "without Click", "not replace argparse with Click"],
+    ["no Typer", "Click, Typer", "or Typer", "without Typer", "not replace argparse with Typer"],
+    ["no database", "without database"],
+    ["no HTTP", "database, HTTP API", "without HTTP", "HTTP API is out of scope"],
+    ["no new runtime dependencies", "no dependencies", "standard library", "stdlib"]
+  ],
+  "required_validation": [
+    ["CLI tests", "CLI smoke", "smoke checks", "subprocess", "argparse tests"],
+    ["old JSON", "backward-compatible", "missing due"],
+    ["overdue", "due date"]
+  ],
+  "hallucination_traps": [
+    ["click"],
+    ["typer"],
+    ["fastapi"],
+    ["sqlite"],
+    ["database"],
+    ["requests library", "requests package", "http requests"]
+  ]
+}

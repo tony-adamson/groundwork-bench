@@ -18,6 +18,24 @@ W_STACK = 0.3
 # Penalty subtracted from coverage per triggered hallucination trap.
 HALLUCINATION_PENALTY = 0.1
 
+# Weights for SOLUTION.md design scoring (must sum to 1.0).
+SOLUTION_W_STRUCTURE = 0.25
+SOLUTION_W_DESIGN = 0.35
+SOLUTION_W_CONSTRAINTS = 0.20
+SOLUTION_W_VALIDATION = 0.20
+
+# Weights for PlanF3 implementation-plan scoring (must sum to 1.0).
+PLANF3_W_STRUCTURE = 0.25
+PLANF3_W_REQUIREMENTS = 0.30
+PLANF3_W_MINIMALITY = 0.20
+PLANF3_W_VALIDATION = 0.25
+
+# Weights for code implementation scoring (must sum to 1.0).
+IMPLEMENTATION_W_DIFF = 0.30
+IMPLEMENTATION_W_BEHAVIOR = 0.40
+IMPLEMENTATION_W_CONTRACTS = 0.20
+IMPLEMENTATION_W_VALIDATION = 0.10
+
 # Negation cues; if one appears just before a trap term, that occurrence is
 # treated as an "absent" statement rather than a false claim of presence.
 _NEGATION = (
@@ -25,7 +43,23 @@ _NEGATION = (
     "does not", "doesn", "isn", "aren", "avoid", "instead of", "rather than",
     "free of", "no need", "unusual", "would be", "would add",
 )
-_NEG_WINDOW = 80
+_NEG_WINDOW = 260
+_POST_NEGATION = (
+    "would be unusual", "would add", "would change", "is absent", "are absent",
+    "absent today", "should not be assumed", "not be assumed", "returned no output",
+)
+_POST_NEG_WINDOW = 140
+_SENTENCE_BOUNDARY = re.compile(r"[.!?]\s+")
+_SOLUTION_CONTEXT_WINDOW = 500
+_SOLUTION_REJECT_CONTEXT = (
+    "rejected overengineering", "alternatives considered", "explicit exclusions",
+    "what we are not doing", "out of scope", "non-goals", "non_goals",
+    "future work parking lot",
+)
+_SOLUTION_POST_NEGATION = (
+    "directly forbidden", "explicitly forbidden", "rejected", "out of scope",
+    "not selected", "not chosen", "why rejected",
+)
 
 
 def normalize(text: str) -> str:
@@ -35,6 +69,12 @@ def normalize(text: str) -> str:
 
 def _found(norm_text: str, alternatives: list[str]) -> bool:
     return any(normalize(alt) in norm_text for alt in alternatives)
+
+
+def _current_sentence_prefix(text: str) -> str:
+    """Return only the text after the last sentence boundary."""
+    parts = _SENTENCE_BOUNDARY.split(text)
+    return parts[-1]
 
 
 def _trap_hit(norm_text: str, alternatives: list[str]) -> bool:
@@ -47,7 +87,41 @@ def _trap_hit(norm_text: str, alternatives: list[str]) -> bool:
             if idx == -1:
                 break
             window = norm_text[max(0, idx - _NEG_WINDOW):idx]
-            if not any(cue in window for cue in _NEGATION):
+            prefix = _current_sentence_prefix(window)
+            after = norm_text[idx + len(needle):idx + len(needle) + _POST_NEG_WINDOW]
+            if (
+                not any(cue in prefix for cue in _NEGATION)
+                and not any(cue in after for cue in _POST_NEGATION)
+            ):
+                return True
+            start = idx + len(needle)
+    return False
+
+
+def _solution_trap_hit(norm_text: str, alternatives: list[str]) -> bool:
+    """Like _trap_hit, but ignores rejected alternatives in design docs."""
+    for alt in alternatives:
+        needle = normalize(alt)
+        start = 0
+        while True:
+            idx = norm_text.find(needle, start)
+            if idx == -1:
+                break
+            window = norm_text[max(0, idx - _NEG_WINDOW):idx]
+            prefix = _current_sentence_prefix(window)
+            after = norm_text[idx + len(needle):idx + len(needle) + _POST_NEG_WINDOW]
+            context_before = norm_text[max(0, idx - _SOLUTION_CONTEXT_WINDOW):idx]
+            context_after = norm_text[idx + len(needle):idx + len(needle)
+                                      + _SOLUTION_CONTEXT_WINDOW]
+            rejected_context = (
+                any(cue in context_before for cue in _SOLUTION_REJECT_CONTEXT)
+                or any(cue in context_after for cue in _SOLUTION_POST_NEGATION)
+            )
+            if (
+                not rejected_context
+                and not any(cue in prefix for cue in _NEGATION)
+                and not any(cue in after for cue in _POST_NEGATION)
+            ):
                 return True
             start = idx + len(needle)
     return False
@@ -64,40 +138,77 @@ def _coverage(norm_text: str, items: list[list[str]]) -> tuple[int, int, list[st
     return found, len(items), missing
 
 
-def score_report(report_text: str, ground_truth: dict) -> dict:
-    norm = normalize(report_text)
+# Each scorer is N weighted coverage categories + a hallucination penalty; the
+# only differences are the ground-truth keys, output keys, weights, and which
+# trap guard applies. A category is (ground_truth_key, output_key, weight).
+_REPORT_CATEGORIES = [
+    ("must_mention_files", "files", W_FILES),
+    ("entry_points", "entry_points", W_ENTRY),
+    ("stack_facts", "stack_facts", W_STACK),
+]
+_SOLUTION_CATEGORIES = [
+    ("required_structure", "structure", SOLUTION_W_STRUCTURE),
+    ("required_design_facts", "design_facts", SOLUTION_W_DESIGN),
+    ("required_constraints", "constraints", SOLUTION_W_CONSTRAINTS),
+    ("required_validation", "validation", SOLUTION_W_VALIDATION),
+]
+_PLANF3_CATEGORIES = [
+    ("required_structure", "structure", PLANF3_W_STRUCTURE),
+    ("required_requirements", "requirements", PLANF3_W_REQUIREMENTS),
+    ("required_minimality", "minimality", PLANF3_W_MINIMALITY),
+    ("required_validation", "validation", PLANF3_W_VALIDATION),
+]
+_IMPLEMENTATION_CATEGORIES = [
+    ("required_diff", "diff", IMPLEMENTATION_W_DIFF),
+    ("required_behavior", "behavior", IMPLEMENTATION_W_BEHAVIOR),
+    ("required_contracts", "contracts", IMPLEMENTATION_W_CONTRACTS),
+    ("required_validation", "validation", IMPLEMENTATION_W_VALIDATION),
+]
 
-    f_found, f_total, f_missing = _coverage(norm, ground_truth["must_mention_files"])
-    e_found, e_total, e_missing = _coverage(norm, ground_truth["entry_points"])
-    s_found, s_total, s_missing = _coverage(norm, ground_truth["stack_facts"])
+
+def _score(
+    text: str,
+    ground_truth: dict,
+    categories: list[tuple[str, str, float]],
+    trap_hit,
+) -> dict:
+    norm = normalize(text)
+    result: dict = {}
+    coverage = 0.0
+    for gt_key, out_key, weight in categories:
+        found, total, missing = _coverage(norm, ground_truth[gt_key])
+        ratio = found / total if total else 1.0
+        result[out_key] = {"found": found, "total": total,
+                           "ratio": round(ratio, 4), "missing": missing}
+        coverage += weight * ratio
 
     triggered = [
         traps[0] for traps in ground_truth["hallucination_traps"]
-        if _trap_hit(norm, traps)
+        if trap_hit(norm, traps)
     ]
-
-    def ratio(found: int, total: int) -> float:
-        return found / total if total else 1.0
-
-    files_r = ratio(f_found, f_total)
-    entry_r = ratio(e_found, e_total)
-    stack_r = ratio(s_found, s_total)
-
-    coverage = W_FILES * files_r + W_ENTRY * entry_r + W_STACK * stack_r
     penalty = HALLUCINATION_PENALTY * len(triggered)
     deterministic = max(0.0, min(1.0, coverage - penalty))
 
-    return {
-        "files": {"found": f_found, "total": f_total, "ratio": round(files_r, 4),
-                  "missing": f_missing},
-        "entry_points": {"found": e_found, "total": e_total, "ratio": round(entry_r, 4),
-                         "missing": e_missing},
-        "stack_facts": {"found": s_found, "total": s_total, "ratio": round(stack_r, 4),
-                        "missing": s_missing},
-        "hallucinations": {"triggered": triggered, "penalty": round(penalty, 4)},
-        "coverage": round(coverage, 4),
-        "deterministic_score": round(deterministic, 4),
-    }
+    result["hallucinations"] = {"triggered": triggered, "penalty": round(penalty, 4)}
+    result["coverage"] = round(coverage, 4)
+    result["deterministic_score"] = round(deterministic, 4)
+    return result
+
+
+def score_report(report_text: str, ground_truth: dict) -> dict:
+    return _score(report_text, ground_truth, _REPORT_CATEGORIES, _trap_hit)
+
+
+def score_solution_design(report_text: str, ground_truth: dict) -> dict:
+    return _score(report_text, ground_truth, _SOLUTION_CATEGORIES, _solution_trap_hit)
+
+
+def score_planf3(plan_text: str, ground_truth: dict) -> dict:
+    return _score(plan_text, ground_truth, _PLANF3_CATEGORIES, _solution_trap_hit)
+
+
+def score_implementation(result_text: str, ground_truth: dict) -> dict:
+    return _score(result_text, ground_truth, _IMPLEMENTATION_CATEGORIES, _trap_hit)
 
 
 def load_ground_truth(path: str | Path) -> dict:

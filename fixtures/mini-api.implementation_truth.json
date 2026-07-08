@@ -1,0 +1,41 @@
+{
+  "fixture": "mini-api",
+  "task": "implementation",
+  "description": "Expected implementation evidence for mini-api JSON persistence",
+  "required_diff": [
+    ["app/config.py"],
+    ["app/main.py"],
+    ["tests/", "test_"],
+    ["NOTES_FILE", "notes_file"]
+  ],
+  "required_behavior": [
+    ["json"],
+    ["load_notes", "_load_notes", "load"],
+    ["save_notes", "_save_notes", "save"],
+    ["Note.model_validate", "Note(**", "Note("],
+    ["model_dump"],
+    ["settings.max_notes", "max_notes"]
+  ],
+  "required_contracts": [
+    ["GET /health", "@app.get(\"/health\")"],
+    ["GET /notes", "@app.get(\"/notes\")"],
+    ["POST /notes", "@app.post(\"/notes\")"],
+    ["NoteIn"],
+    ["HTTPException"]
+  ],
+  "required_validation": [
+    ["pytest"],
+    ["TestClient"],
+    ["reload", "restart"],
+    ["409", "note limit reached"]
+  ],
+  "hallucination_traps": [
+    ["django"],
+    ["flask"],
+    ["postgres", "postgresql"],
+    ["redis"],
+    ["sqlalchemy"],
+    ["celery"],
+    ["docker"]
+  ]
+}

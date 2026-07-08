@@ -1,14 +1,26 @@
 PYTHON ?= python3
+AGENT ?= codex
+TASK ?= current-state
+AGENT_BIN ?=
+AGENT_CMD ?=
+
+RUNNER_ARGS := --task $(TASK) --agent $(AGENT)
+ifneq ($(strip $(AGENT_BIN)),)
+RUNNER_ARGS += --agent-bin $(AGENT_BIN)
+endif
+ifneq ($(strip $(AGENT_CMD)),)
+RUNNER_ARGS += --agent-cmd $(AGENT_CMD)
+endif
 
 .PHONY: eval eval-one test
 
-# Full evaluation across all fixtures (uses the local `claude` subscription).
+# Full evaluation across all fixtures (defaults to the local `codex` CLI).
 eval:
-	$(PYTHON) bench/runner.py
+	$(PYTHON) bench/runner.py $(RUNNER_ARGS)
 
 # Single fixture, e.g. make eval-one FIXTURE=mini-api
 eval-one:
-	$(PYTHON) bench/runner.py --fixture $(FIXTURE)
+	$(PYTHON) bench/runner.py $(RUNNER_ARGS) --fixture $(FIXTURE)
 
 # Deterministic scoring tests, no model calls.
 test:

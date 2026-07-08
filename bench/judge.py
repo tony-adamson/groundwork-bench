@@ -1,16 +1,18 @@
-"""LLM-as-judge for a CURRENT_STATE.md report via the local `claude` CLI.
+"""LLM-as-judge for a CURRENT_STATE.md report via the selected local agent CLI.
 
-No API key is used: this shells out to the user's logged-in `claude -p`.
+No API key is used directly: this shells out to the user's selected CLI.
 """
 from __future__ import annotations
 
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
+import agents as agent_mod
+
 BENCH_DIR = Path(__file__).resolve().parent
+REPO_ROOT = BENCH_DIR.parent
 RUBRIC_PATH = BENCH_DIR / "rubric.md"
 JUDGE_TIMEOUT = 300  # seconds
 
@@ -20,9 +22,9 @@ _DIMENSIONS = ("completeness", "accuracy", "evidence")
 def _build_prompt(report_text: str, rubric_text: str) -> str:
     return (
         f"{rubric_text}\n\n"
-        "----- REPORT UNDER REVIEW (CURRENT_STATE.md) -----\n"
+        "----- ARTIFACT UNDER REVIEW -----\n"
         f"{report_text}\n"
-        "----- END REPORT -----\n\n"
+        "----- END ARTIFACT -----\n\n"
         "Return only the JSON object described in the rubric."
     )
 
@@ -66,16 +68,20 @@ def _normalize_scores(raw: dict) -> dict:
     }
 
 
-def run_judge(report_text: str, claude_bin: str = "claude") -> dict:
-    prompt = _build_prompt(report_text, RUBRIC_PATH.read_text())
-    proc = subprocess.run(
-        [claude_bin, "-p", prompt],
-        capture_output=True,
-        text=True,
+def run_judge(
+    report_text: str,
+    backend: agent_mod.CodexBackend | agent_mod.ClaudeBackend | agent_mod.CustomBackend | None = None,
+    rubric_path: str | Path = RUBRIC_PATH,
+) -> dict:
+    if backend is None:
+        backend = agent_mod.CodexBackend()
+    prompt = _build_prompt(report_text, Path(rubric_path).read_text())
+    proc = backend.run(
+        prompt,
+        REPO_ROOT,
         timeout=JUDGE_TIMEOUT,
+        sandbox="read-only",
     )
-    if proc.returncode != 0:
-        raise RuntimeError(f"claude judge failed: {proc.stderr.strip()}")
     raw = _extract_json(proc.stdout)
     return _normalize_scores(raw)
 

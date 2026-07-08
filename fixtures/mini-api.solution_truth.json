@@ -1,0 +1,35 @@
+{
+  "fixture": "mini-api",
+  "task": "solution-design",
+  "description": "Expected facts for a minimal persistent-storage SOLUTION.md for the mini FastAPI notes service.",
+  "required_structure": [
+    ["Block 1. For the human"],
+    ["Block 2. For the agent"],
+    ["READY_FOR_PLANF3"]
+  ],
+  "required_design_facts": [
+    ["GET /notes", "list notes"],
+    ["POST /notes", "create note", "create notes"],
+    ["GET /health", "health endpoint"],
+    ["_notes", "_next_id", "in-memory", "module globals"],
+    ["persistent", "persistence", "durable", "survive restart"]
+  ],
+  "required_constraints": [
+    ["preserve existing HTTP API", "preserves the existing HTTP API", "preserving the existing HTTP API", "existing API stays the same", "same HTTP API", "keeping the same HTTP API", "preserve API", "backward-compatible API"],
+    ["no auth", "not add auth", "without auth", "authentication is out of scope"],
+    ["no background jobs", "no queue", "without queues", "background jobs are out of scope"],
+    ["no Docker", "without Docker", "Docker is out of scope", "Docker, service platform", "Dockerfile"]
+  ],
+  "required_validation": [
+    ["unit tests", "pytest", "route tests", "HTTP smoke", "restart smoke", "Checks:", "checks:"],
+    ["persistence behavior", "survive process restart", "storage reload", "restart"],
+    ["manual smoke", "smoke test", "confirm `GET /notes`", "confirm GET /notes"]
+  ],
+  "hallucination_traps": [
+    ["django"],
+    ["redis"],
+    ["celery"],
+    ["kubernetes"],
+    ["postgres", "postgresql"]
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "fixture": "mini-cli",
+  "task": "implementation",
+  "description": "Expected implementation evidence for mini-cli due dates",
+  "required_diff": [
+    ["cli/models.py"],
+    ["cli/todo.py"],
+    ["tests/", "test_"],
+    ["--due"],
+    ["--overdue"],
+    ["--open"]
+  ],
+  "required_behavior": [
+    ["due"],
+    ["date.fromisoformat", "fromisoformat"],
+    ["Task.from_dict", "from_dict"],
+    ["d.get(\"due\"", "d.get('due'"],
+    ["MINI_TODO_PATH"],
+    ["not t.done", "done"]
+  ],
+  "required_contracts": [
+    ["argparse"],
+    ["add"],
+    ["list"],
+    ["done"],
+    ["save_tasks"],
+    ["load_tasks"]
+  ],
+  "required_validation": [
+    ["pytest"],
+    ["tmp_path", "temporary"],
+    ["old JSON", "backward"],
+    ["overdue"],
+    ["open"]
+  ],
+  "hallucination_traps": [
+    ["click"],
+    ["typer"],
+    ["sqlite"],
+    ["sqlalchemy"],
+    ["fastapi"],
+    ["django"],
+    ["http"]
+  ]
+}
