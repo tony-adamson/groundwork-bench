@@ -2,3 +2,11 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .venv/
+.DS_Store
+
+# Generated eval artifacts; the committed contract is baseline.json.
+results/
+
+# Working pipeline artifacts (groundwork skills), not part of the harness.
+SOLUTION.md
+CURRENT_STATE.md
