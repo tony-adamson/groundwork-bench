@@ -34,7 +34,7 @@ def _iter_snapshot_files(workspace: Path) -> list[Path]:
         ".git", ".codex", ".claude", ".pytest_cache", ".mypy_cache", ".ruff_cache",
         "specs", "__pycache__",
     }
-    ignored_names = {"SOLUTION.md", "CURRENT_STATE.md"}
+    ignored_names = {"SOLUTION.md", "CURRENT_STATE.md", "CLAUDE.md", "AGENTS.md"}
     files: list[Path] = []
     for path in workspace.rglob("*"):
         if not path.is_file():
@@ -113,6 +113,7 @@ class CurrentStateTask:
     output_file: str = "CURRENT_STATE.md"
     result_file: str = "CURRENT_STATE.md"
     skill_src: Path = REPO_ROOT / "vendor" / "skills" / "codebase-analysis"
+    rules_src: Path | None = None
     rubric_path: Path = REPO_ROOT / "bench" / "rubric.md"
     # staticmethod so the function reference is not bound as a method on access.
     scorer: Callable[[str, dict], dict] = staticmethod(score.score_report)
@@ -158,6 +159,7 @@ class SolutionDesignTask:
     output_file: str = "SOLUTION.md"
     result_file: str = "SOLUTION.md"
     skill_src: Path = REPO_ROOT / "vendor" / "skills" / "solution-design"
+    rules_src: Path | None = None
     rubric_path: Path = REPO_ROOT / "bench" / "solution_rubric.md"
     scorer: Callable[[str, dict], dict] = staticmethod(score.score_solution_design)
 
@@ -206,6 +208,7 @@ class PlanF3Task:
     output_file: str = PLAN_OUTPUT_FILE
     result_file: str = "IMPLEMENTATION_PLAN.md"
     skill_src: Path = REPO_ROOT / "vendor" / "skills" / "planf3"
+    rules_src: Path | None = None
     rubric_path: Path = REPO_ROOT / "bench" / "planf3_rubric.md"
     scorer: Callable[[str, dict], dict] = staticmethod(score.score_planf3)
 
@@ -252,6 +255,7 @@ class ImplementationTask:
     output_file: str = "IMPLEMENTATION_RESULT.md"
     result_file: str = "IMPLEMENTATION_RESULT.md"
     skill_src: Path | None = None
+    rules_src: Path | None = REPO_ROOT / "vendor" / "claude" / "CLAUDE.md"
     rubric_path: Path = REPO_ROOT / "bench" / "implementation_rubric.md"
     scorer: Callable[[str, dict], dict] = staticmethod(score.score_implementation)
     plan_path: str = PLAN_OUTPUT_FILE
@@ -288,10 +292,11 @@ class ImplementationTask:
             "its observable requirements. Preserve existing public behavior unless "
             "the plan explicitly changes it. You may add or update tests only when "
             "the plan asks for validation coverage.\n\n"
-            "Do not modify `SOLUTION.md`, files under `specs/`, skill files, or "
-            "benchmark harness files. Do not commit, push, deploy, install global "
-            "packages, call production services, or perform destructive operations. "
-            "Keep all changes inside this fixture workspace."
+            "Do not modify `SOLUTION.md`, files under `specs/`, skill files, the "
+            "rules file (`CLAUDE.md` or `AGENTS.md`), or benchmark harness files. "
+            "Do not commit, push, deploy, install global packages, call production "
+            "services, or perform destructive operations. Keep all changes inside "
+            "this fixture workspace."
         )
 
 

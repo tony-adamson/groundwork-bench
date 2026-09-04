@@ -86,6 +86,52 @@ def test_prepare_workspace_installs_skill_with_selected_backend(tmp_path):
     assert (workspace / ".claude" / "skills" / "codebase-analysis" / "SKILL.md").exists()
 
 
+def test_prepare_workspace_installs_claude_rules_file_for_claude_backend(tmp_path):
+    task = tasks.get_task("implementation")
+    backend = agents.ClaudeBackend(binary="claude")
+
+    workspace = runner_mod._prepare_workspace("mini-api", tmp_path, task, backend)
+
+    rules_file = workspace / "CLAUDE.md"
+    assert rules_file.exists()
+    assert rules_file.read_text() == task.rules_src.read_text()
+    assert not (workspace / "AGENTS.md").exists()
+
+
+def test_prepare_workspace_installs_agents_rules_file_for_codex_backend(tmp_path):
+    task = tasks.get_task("implementation")
+    backend = agents.CodexBackend(binary="codex")
+
+    workspace = runner_mod._prepare_workspace("mini-api", tmp_path, task, backend)
+
+    rules_file = workspace / "AGENTS.md"
+    assert rules_file.exists()
+    assert rules_file.read_text() == task.rules_src.read_text()
+    assert not (workspace / "CLAUDE.md").exists()
+
+
+def test_prepare_workspace_installs_agents_rules_file_for_custom_backend(tmp_path):
+    task = tasks.get_task("implementation")
+    backend = agents.CustomBackend(command="./run-agent")
+
+    workspace = runner_mod._prepare_workspace("mini-api", tmp_path, task, backend)
+
+    assert (workspace / "AGENTS.md").exists()
+    assert not (workspace / "CLAUDE.md").exists()
+
+
+def test_implementation_result_excludes_preinstalled_rules_file(tmp_path):
+    task = tasks.get_task("implementation")
+    backend = agents.ClaudeBackend(binary="claude")
+
+    workspace = runner_mod._prepare_workspace("mini-api", tmp_path, task, backend)
+    (workspace / "README.md").write_text("agent touched this file\n")
+
+    report = task.collect_result(workspace, SimpleNamespace(returncode=0, stdout="", stderr=""))
+
+    assert "CLAUDE.md" not in report
+
+
 def test_run_agent_reads_task_output(monkeypatch, tmp_path):
     class FakeBackend:
         name = "fake"

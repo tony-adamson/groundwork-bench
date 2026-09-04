@@ -36,6 +36,7 @@ fixtures/mini-api.implementation_truth.json   expected code-change facts
 vendor/skills/codebase-analysis/      vendored current-state skill
 vendor/skills/solution-design/        vendored solution-design skill
 vendor/skills/planf3/                 vendored planf3 skill
+vendor/claude/CLAUDE.md               vendored groundwork rules file (implementation task)
 bench/runner.py             copies fixture -> temp workspace, installs the skill
                             into the backend-specific skill path, runs agent CLI,
                             collects the task artifact into results/
@@ -52,9 +53,12 @@ selected backend to run the requested task. For `current-state` it writes
 `fixtures/<fixture>.solution_request.md` in the prompt and writes `SOLUTION.md`;
 for `planf3` it receives a prepared root `SOLUTION.md` and writes
 `specs/benchmark-implementation-plan.md`; for `implementation` it receives a
-prepared root `SOLUTION.md` plus `specs/benchmark-implementation-plan.md` and
-the runner collects `IMPLEMENTATION_RESULT.md` from the workspace diff and final
-source snapshots. The artifact is saved to `results/<fixture>/<timestamp>/`
+prepared root `SOLUTION.md` plus `specs/benchmark-implementation-plan.md`,
+works under the vendored groundwork rules file (installed as `CLAUDE.md` for
+the `claude` backend, `AGENTS.md` for `codex`/`custom`, excluded from the
+collected diff and snapshot), and the runner collects
+`IMPLEMENTATION_RESULT.md` from the workspace diff and final source
+snapshots. The artifact is saved to `results/<fixture>/<timestamp>/`
 together with `score.json`; the cross-fixture aggregate goes to
 `results/latest.json`. Both records include an `agent` field (and `judge_agent`
 when a judge ran) so results from different backends can be told apart. The

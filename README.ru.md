@@ -34,6 +34,7 @@ fixtures/mini-api.implementation_truth.json   ожидаемые факты из
 vendor/skills/codebase-analysis/      вендоренный скилл current-state
 vendor/skills/solution-design/        вендоренный скилл solution-design
 vendor/skills/planf3/                 вендоренный скилл planf3
+vendor/claude/CLAUDE.md               вендоренный файл правил groundwork (задача implementation)
 bench/runner.py             копирует fixture во временный workspace, ставит скилл
                             в путь конкретного бэкенда, запускает agent CLI,
                             собирает артефакт задачи в results/
@@ -49,9 +50,11 @@ baseline.json               закоммиченная эталонная оце
 `solution-design` получает `fixtures/<fixture>.solution_request.md` в промпте и
 пишет `SOLUTION.md`; для `planf3` получает готовый корневой `SOLUTION.md` и
 пишет `specs/benchmark-implementation-plan.md`; для `implementation` получает
-готовые `SOLUTION.md` + `specs/benchmark-implementation-plan.md`, а раннер
-собирает `IMPLEMENTATION_RESULT.md` из диффа workspace и финальных снимков
-исходников. Артефакт сохраняется в `results/<fixture>/<timestamp>/` вместе со
+готовые `SOLUTION.md` + `specs/benchmark-implementation-plan.md`, работает под
+вендоренным файлом правил groundwork (ставится как `CLAUDE.md` для бэкенда
+`claude`, как `AGENTS.md` для `codex`/`custom`; исключается из собираемого
+диффа и снимка), а раннер собирает `IMPLEMENTATION_RESULT.md` из диффа
+workspace и финальных снимков исходников. Артефакт сохраняется в `results/<fixture>/<timestamp>/` вместе со
 `score.json`; кросс-fixture агрегат — в `results/latest.json`. Обе записи
 содержат поле `agent` (и `judge_agent`, если работал судья), чтобы результаты
 разных бэкендов были различимы. Каталог результата создаётся только после

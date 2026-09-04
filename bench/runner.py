@@ -49,6 +49,8 @@ def _prepare_workspace(
     shutil.copytree(FIXTURES_DIR / fixture, workspace)
     if task.skill_src is not None:
         backend.install_skill(workspace, task.skill_src)
+    if task.rules_src is not None:
+        backend.install_rules(workspace, task.rules_src)
     task.prepare_workspace(fixture, workspace)
     # A clean git repo helps the skill report branch/revision honestly.
     subprocess.run(["git", "init", "-q"], cwd=workspace, check=True)

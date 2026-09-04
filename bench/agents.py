@@ -24,6 +24,10 @@ def _copy_skill(skill_src: Path, skill_dst: Path) -> None:
     shutil.copytree(skill_src, skill_dst)
 
 
+def _copy_rules(rules_src: Path, rules_dst: Path) -> None:
+    shutil.copyfile(rules_src, rules_dst)
+
+
 def _check_result(name: str, proc: subprocess.CompletedProcess) -> subprocess.CompletedProcess:
     if proc.returncode == 0:
         return proc
@@ -40,6 +44,9 @@ class CodexBackend:
 
     def install_skill(self, workspace: Path, skill_src: Path) -> None:
         _copy_skill(skill_src, workspace / ".codex" / "skills" / skill_src.name)
+
+    def install_rules(self, workspace: Path, rules_src: Path) -> None:
+        _copy_rules(rules_src, workspace / "AGENTS.md")
 
     def check_available(self) -> None:
         try:
@@ -93,6 +100,9 @@ class ClaudeBackend:
     def install_skill(self, workspace: Path, skill_src: Path) -> None:
         _copy_skill(skill_src, workspace / ".claude" / "skills" / skill_src.name)
 
+    def install_rules(self, workspace: Path, rules_src: Path) -> None:
+        _copy_rules(rules_src, workspace / "CLAUDE.md")
+
     def check_available(self) -> None:
         try:
             proc = subprocess.run([self.binary, "--version"], capture_output=True, text=True)
@@ -145,6 +155,9 @@ class CustomBackend:
     def install_skill(self, workspace: Path, skill_src: Path) -> None:
         _copy_skill(skill_src, workspace / ".codex" / "skills" / skill_src.name)
         _copy_skill(skill_src, workspace / ".claude" / "skills" / skill_src.name)
+
+    def install_rules(self, workspace: Path, rules_src: Path) -> None:
+        _copy_rules(rules_src, workspace / "AGENTS.md")
 
     def check_available(self) -> None:
         return None
