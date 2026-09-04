@@ -1,11 +1,12 @@
-# Vendored skill
+# Vendored skills
 
-`skills/codebase-analysis/` is copied verbatim from the `groundwork` repository.
+Everything under `vendor/` is copied verbatim from the `groundwork` repository.
 
 - Source: https://github.com/tony-adamson/groundwork
-- Path in source: `skills/codebase-analysis/`
-- Commit SHA: `8b064c3da4cd5b2d4393a97a4b82ebe5614b9187`
-- Vendored at: 2026-07-07
+- Commit SHA: `28b475a02362982bb4213bbe97d2791a4f0328f5`
+- `skills/codebase-analysis/` — path in source: `codex/skills/codebase-analysis/` — vendored at: 2026-09-05
+- `skills/planf3/` — path in source: `codex/skills/planf3/` — vendored at: 2026-09-05
+- `skills/solution-design/` — path in source: `codex/skills/solution-design/` — vendored at: 2026-09-05
 
 Do not edit files under `vendor/`. To update, re-clone the source at a new
 commit, replace the directory, and bump the SHA above.

@@ -8,7 +8,7 @@ Go step by step. Skip only what genuinely does not apply. Do not propose future 
 2. Find the Git root, branch, revision, and initial working tree status.
 3. Read `AGENTS.md`, `CLAUDE.md`, README, CONTRIBUTING, docs, manifests, build/test/release instructions.
 4. Find code roots, package roots, schemas, config roots.
-5. Find a `graphify` graph. If present — assess its freshness and use it as a map, not as evidence.
+5. Find a `$graphify` graph. If present — assess its freshness and use it as a map, not as evidence.
 
 ## 1. Determine the system type
 

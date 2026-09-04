@@ -15,7 +15,7 @@ Briefly, 5–12 sentences:
 - how the system works in broad strokes;
 - which contracts matter most;
 - which unknowns could affect a future task;
-- whether the document can be used as input for `solution-design`.
+- whether the document can be used as input for `$solution-design`.
 
 ## 2. System map in plain words
 
@@ -186,6 +186,6 @@ Type: `FACT`, `INFERENCE`, `UNKNOWN`.
 - Most important invariants:
 - Simplicity constraints:
 - Unknowns that could block the design:
-- Recommended focused `codebase-analysis`, if needed:
+- Recommended focused `$codebase-analysis`, if needed:
 
 **Status**: `CURRENT_STATE_COMPLETE` or `CURRENT_STATE_PARTIAL`

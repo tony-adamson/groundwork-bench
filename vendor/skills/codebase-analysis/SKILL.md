@@ -1,7 +1,6 @@
 ---
 name: codebase-analysis
-description: "Creates CURRENT_STATE.md: an evidence-backed description of the current state of the repository. Use only when the user explicitly asks to run codebase-analysis. Does not design a solution, write code, or produce an implementation plan."
-disable-model-invocation: true
+description: "Use when explicitly asked for $codebase-analysis to create or fully update CURRENT_STATE.md with evidence for the current repository or focused area. Do not use for casual code questions, reviews, implementation, debugging, solution design, or planning."
 ---
 
 # Codebase Analysis → CURRENT_STATE.md
@@ -13,7 +12,7 @@ The skill's job is to describe **how the system works right now**. Do not propos
 The resulting file always consists of two blocks:
 
 1. **Block 1. For the human** — a short, readable summary without overload.
-2. **Block 2. For the agent** — a detailed evidence-backed snapshot for `solution-design`, `planf3`, and review.
+2. **Block 2. For the agent** — a detailed evidence-backed snapshot for `$solution-design`, `$planf3`, and review.
 
 ## Hard boundaries
 
@@ -24,7 +23,7 @@ Forbidden:
 - modifying source code, tests, configs, schemas, dependencies, or project documentation;
 - creating `SOLUTION.md`;
 - designing a future change;
-- automatically launching `solution-design` or `planf3`;
+- automatically launching `$solution-design` or `$planf3`;
 - commits, pushes, deploys, migrations, cloud write commands;
 - turning the analysis into a full-repository audit when the user gave a narrow focus.
 
@@ -35,7 +34,7 @@ Forbidden:
 3. Read local instructions: `AGENTS.md`, `CLAUDE.md`, README, CONTRIBUTING, architecture documents, build/test/release docs.
 4. Find the relevant manifests, schemas, package roots, and code roots.
 5. If the user gave a focus — analyze deeply only the related area. If there is no focus — produce a bounded overview, not a file-by-file encyclopedia.
-6. Find an existing `graphify` graph. Use it only as a navigation index. Verify every material conclusion against live code, tests, configs, and schemas.
+6. Find an existing `$graphify` graph. Use it only as a navigation index. Verify every material conclusion against live code, tests, configs, and schemas.
 7. At the end, compare the final working tree with the initial baseline and explicitly separate pre-existing changes from the newly created `CURRENT_STATE.md`.
 
 ## Context management
