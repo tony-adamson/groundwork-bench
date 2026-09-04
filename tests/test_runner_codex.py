@@ -106,7 +106,7 @@ def test_prepare_workspace_installs_agents_rules_file_for_codex_backend(tmp_path
 
     rules_file = workspace / "AGENTS.md"
     assert rules_file.exists()
-    assert rules_file.read_text() == task.rules_src.read_text()
+    assert rules_file.read_text() == task.agents_rules_src.read_text()
     assert not (workspace / "CLAUDE.md").exists()
 
 
@@ -116,7 +116,9 @@ def test_prepare_workspace_installs_agents_rules_file_for_custom_backend(tmp_pat
 
     workspace = runner_mod._prepare_workspace("mini-api", tmp_path, task, backend)
 
-    assert (workspace / "AGENTS.md").exists()
+    rules_file = workspace / "AGENTS.md"
+    assert rules_file.exists()
+    assert rules_file.read_text() == task.agents_rules_src.read_text()
     assert not (workspace / "CLAUDE.md").exists()
 
 

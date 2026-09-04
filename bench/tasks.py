@@ -256,6 +256,7 @@ class ImplementationTask:
     result_file: str = "IMPLEMENTATION_RESULT.md"
     skill_src: Path | None = None
     rules_src: Path | None = REPO_ROOT / "vendor" / "claude" / "CLAUDE.md"
+    agents_rules_src: Path | None = REPO_ROOT / "vendor" / "agents" / "AGENTS.md"
     rubric_path: Path = REPO_ROOT / "bench" / "implementation_rubric.md"
     scorer: Callable[[str, dict], dict] = staticmethod(score.score_implementation)
     plan_path: str = PLAN_OUTPUT_FILE

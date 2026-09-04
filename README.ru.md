@@ -51,9 +51,10 @@ baseline.json               закоммиченная эталонная оце
 пишет `SOLUTION.md`; для `planf3` получает готовый корневой `SOLUTION.md` и
 пишет `specs/benchmark-implementation-plan.md`; для `implementation` получает
 готовые `SOLUTION.md` + `specs/benchmark-implementation-plan.md`, работает под
-вендоренным файлом правил groundwork (ставится как `CLAUDE.md` для бэкенда
-`claude`, как `AGENTS.md` для `codex`/`custom`; исключается из собираемого
-диффа и снимка), а раннер собирает `IMPLEMENTATION_RESULT.md` из диффа
+вендоренным файлом правил groundwork — `vendor/claude/CLAUDE.md` ставится как
+`CLAUDE.md` для бэкенда `claude`, харнес-агностичное подмножество
+`vendor/agents/AGENTS.md` ставится как `AGENTS.md` для `codex`/`custom`; оба
+исключаются из собираемого диффа и снимка — а раннер собирает `IMPLEMENTATION_RESULT.md` из диффа
 workspace и финальных снимков исходников. Артефакт сохраняется в `results/<fixture>/<timestamp>/` вместе со
 `score.json`; кросс-fixture агрегат — в `results/latest.json`. Обе записи
 содержат поле `agent` (и `judge_agent`, если работал судья), чтобы результаты

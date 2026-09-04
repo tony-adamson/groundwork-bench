@@ -54,9 +54,10 @@ selected backend to run the requested task. For `current-state` it writes
 for `planf3` it receives a prepared root `SOLUTION.md` and writes
 `specs/benchmark-implementation-plan.md`; for `implementation` it receives a
 prepared root `SOLUTION.md` plus `specs/benchmark-implementation-plan.md`,
-works under the vendored groundwork rules file (installed as `CLAUDE.md` for
-the `claude` backend, `AGENTS.md` for `codex`/`custom`, excluded from the
-collected diff and snapshot), and the runner collects
+works under the vendored groundwork rules file — `vendor/claude/CLAUDE.md`
+installed as `CLAUDE.md` for the `claude` backend, the harness-agnostic
+`vendor/agents/AGENTS.md` subset installed as `AGENTS.md` for `codex`/`custom`,
+both excluded from the collected diff and snapshot — and the runner collects
 `IMPLEMENTATION_RESULT.md` from the workspace diff and final source
 snapshots. The artifact is saved to `results/<fixture>/<timestamp>/`
 together with `score.json`; the cross-fixture aggregate goes to

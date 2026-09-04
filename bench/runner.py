@@ -50,7 +50,10 @@ def _prepare_workspace(
     if task.skill_src is not None:
         backend.install_skill(workspace, task.skill_src)
     if task.rules_src is not None:
-        backend.install_rules(workspace, task.rules_src)
+        if isinstance(backend, agent_mod.ClaudeBackend):
+            backend.install_rules(workspace, task.rules_src)
+        else:
+            backend.install_rules(workspace, task.agents_rules_src)
     task.prepare_workspace(fixture, workspace)
     # A clean git repo helps the skill report branch/revision honestly.
     subprocess.run(["git", "init", "-q"], cwd=workspace, check=True)
