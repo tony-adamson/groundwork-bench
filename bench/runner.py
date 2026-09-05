@@ -13,7 +13,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import urllib.request
 from pathlib import Path
 
 import agents as agent_mod
@@ -34,21 +33,14 @@ RUN_TIMEOUT = 20 * 60  # 20 minutes, above the 15-minute floor.
 DEFAULT_TOLERANCE = 0.05
 
 
-def _openrouter_usage() -> float | None:
-    """Read cumulative USD usage on the OpenRouter key. Best-effort: any
-    failure (missing key, network, unexpected response shape) returns None
-    rather than crashing the run."""
-    api_key = os.environ.get("OPENROUTER_API_KEY")
-    if not api_key:
+def _read_usage_file(path: Path) -> dict | None:
+    """Read the sidecar a custom agent wrapper (e.g. scripts/omp-runner.sh) may
+    write to $BENCH_USAGE_FILE with its own exact usage report. Best-effort:
+    missing file (non-omp backends) or malformed content returns None."""
+    if not path.exists():
         return None
     try:
-        req = urllib.request.Request(
-            "https://openrouter.ai/api/v1/key",
-            headers={"Authorization": f"Bearer {api_key}"},
-        )
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            payload = json.loads(resp.read())
-        return float(payload["data"]["usage"])
+        return json.loads(path.read_text())
     except Exception:
         return None
 
@@ -120,32 +112,29 @@ def run_fixture(
     if model:
         os.environ["BENCH_MODEL"] = model
 
-    # Cost is sampled strictly around the agent-under-test run below, before
-    # the judge (which may use the same OpenRouter key) is ever invoked, so
-    # the delta excludes judge cost.
-    has_openrouter_key = bool(os.environ.get("OPENROUTER_API_KEY"))
-    usage_before = _openrouter_usage() if has_openrouter_key else None
-
     with tempfile.TemporaryDirectory() as tmpname:
-        workspace = _prepare_workspace(fixture, Path(tmpname), task, backend)
+        tmp = Path(tmpname)
+        # A wrapper that knows its own exact usage (e.g. omp) writes a JSON
+        # sidecar here; read within the tempdir's lifetime, then it's gone
+        # along with the rest of the temp workspace.
+        usage_file = tmp / "usage.json"
+        os.environ["BENCH_USAGE_FILE"] = str(usage_file)
+        workspace = _prepare_workspace(fixture, tmp, task, backend)
         print(f"[{fixture}] running {backend.name} in {workspace} ...", flush=True)
         start = time.monotonic()
         report_text = _run_agent(workspace, task, backend, request_text=request_text)
         wall_seconds = time.monotonic() - start
+        usage = _read_usage_file(usage_file)
 
-    usage_after = _openrouter_usage() if has_openrouter_key else None
-    if (
-        has_openrouter_key
-        and usage_before is not None
-        and usage_after is not None
-        and usage_after - usage_before == 0
-    ):
-        # OpenRouter usage accounting can lag briefly; absorb it once.
-        time.sleep(2)
-        usage_after = _openrouter_usage()
-    cost_usd = None
-    if usage_before is not None and usage_after is not None:
-        cost_usd = round(usage_after - usage_before, 6)
+    cost_usd = usage.get("cost_usd") if usage else None
+    tokens = None
+    if usage:
+        tokens = {
+            "input": usage.get("input_tokens"),
+            "output": usage.get("output_tokens"),
+            "cache_read": usage.get("cache_read_tokens"),
+            "reasoning": usage.get("reasoning_tokens"),
+        }
 
     # Create the result dir only after the agent produced output, so failed or
     # timed-out runs do not leave empty results/<fixture>/<timestamp>/ dirs.
@@ -179,6 +168,7 @@ def run_fixture(
         "model": model,
         "wall_seconds": round(wall_seconds, 3),
         "cost_usd": cost_usd,
+        "tokens": tokens,
         "timestamp": timestamp,
         "deterministic": deterministic,
         "judge": judge_result,
@@ -210,6 +200,7 @@ def write_aggregate(results: list[dict], task: task_mod.Task) -> dict:
         "runs": {r["fixture"]: r["timestamp"] for r in results},
         "wall_seconds": {r["fixture"]: r.get("wall_seconds") for r in results},
         "cost_usd": {r["fixture"]: r.get("cost_usd") for r in results},
+        "tokens": {r["fixture"]: r.get("tokens") for r in results},
         "wall_seconds_total": (
             round(sum(w for w in wall_values if w is not None), 3)
             if any(w is not None for w in wall_values) else None

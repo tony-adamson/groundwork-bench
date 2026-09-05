@@ -194,14 +194,15 @@ cross-fixture `results/latest.json` (per-fixture plus `wall_seconds_total` and
 `cost_usd_total`).
 
 - **`wall_seconds`** is always measured, for any backend.
-- **`cost_usd`** is the delta of the OpenRouter key's USD usage
-  (`GET https://openrouter.ai/api/v1/key`) sampled immediately before and
-  after the agent-under-test subprocess, strictly excluding the judge call
-  (which runs after the delta is already computed). It is only meaningful if
-  the key is **not used concurrently** by anything else while the bench runs.
-  If `OPENROUTER_API_KEY` is not set, `cost_usd` is `null` and nothing is
-  fetched. For `codex`/`claude` backends `cost_usd` is normally `null` (no
-  OpenRouter key involved).
+- **`cost_usd`** and **`tokens`** (`input`, `output`, `cache_read`,
+  `reasoning`) come from the agent's own usage report, via a JSON sidecar
+  file: the runner exports `BENCH_USAGE_FILE=<path>` before launching the
+  agent subprocess, and a wrapper that knows its own exact usage (e.g.
+  `scripts/omp-runner.sh`) writes `{"cost_usd": ..., "input_tokens": ...,
+  "output_tokens": ..., "cache_read_tokens": ..., "reasoning_tokens": ...,
+  "turns": ...}` there. If the file is absent (`codex`/`claude` backends, or a
+  custom wrapper that doesn't support it), `cost_usd` and `tokens` are both
+  `null`.
 - **`model`** comes from `--model <id>` (or `MODEL=` in `make eval`), which is
   also exported to the agent subprocess as `BENCH_MODEL`. Default `null`.
 
@@ -209,8 +210,12 @@ cross-fixture `results/latest.json` (per-fixture plus `wall_seconds_total` and
 
 ```bash
 export OPENROUTER_API_KEY=...   # or put it in a git-ignored .env
-make eval TASK=implementation AGENT=custom AGENT_CMD=./scripts/omp-runner.sh MODEL=z-ai/glm-5.3
+make eval TASK=implementation AGENT=custom AGENT_CMD=$PWD/scripts/omp-runner.sh MODEL=z-ai/glm-5.3
 ```
+
+The path must be absolute: the runner launches the custom agent command with
+`cwd` set to a temporary per-fixture workspace, so a relative path like
+`./scripts/omp-runner.sh` fails with "custom agent command not found".
 
 `scripts/omp-runner.sh` requires `BENCH_MODEL` (or `OMP_MODEL`) and
 `OPENROUTER_API_KEY`, and sources a `.env` file next to the repo if present.

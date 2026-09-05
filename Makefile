@@ -2,6 +2,11 @@ PYTHON ?= python3
 AGENT ?= codex
 TASK ?= current-state
 AGENT_BIN ?=
+# Must be an absolute path: the runner launches this command with cwd set to
+# a temporary per-fixture workspace, so a relative path (e.g.
+# ./scripts/omp-runner.sh) fails with "custom agent command not found".
+# Build one from this Makefile's directory, e.g.:
+#   make eval AGENT=custom AGENT_CMD=$(CURDIR)/scripts/omp-runner.sh
 AGENT_CMD ?=
 MODEL ?=
 

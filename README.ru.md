@@ -190,14 +190,14 @@ JSON: completeness, accuracy и evidence, каждый 1–5 с обоснова
 `cost_usd_total`).
 
 - **`wall_seconds`** измеряется всегда, для любого бэкенда.
-- **`cost_usd`** — дельта USD-usage ключа OpenRouter
-  (`GET https://openrouter.ai/api/v1/key`), снятая непосредственно до и после
-  подпроцесса тестируемого агента, строго исключая вызов судьи (он идёт после
-  того, как дельта уже посчитана). Показатель осмыслен только если ключ **не
-  используется параллельно** чем-то ещё во время прогона. Если
-  `OPENROUTER_API_KEY` не задан, `cost_usd` = `null` и запрос не делается. Для
-  бэкендов `codex`/`claude` `cost_usd` обычно `null` (ключ OpenRouter не
-  участвует).
+- **`cost_usd`** и **`tokens`** (`input`, `output`, `cache_read`,
+  `reasoning`) берутся из собственного отчёта об использовании агента через
+  JSON sidecar-файл: раннер экспортирует `BENCH_USAGE_FILE=<path>` перед
+  запуском подпроцесса агента, а обёртка, знающая свой точный usage (например
+  `scripts/omp-runner.sh`), пишет туда `{"cost_usd": ..., "input_tokens": ...,
+  "output_tokens": ..., "cache_read_tokens": ..., "reasoning_tokens": ...,
+  "turns": ...}`. Если файла нет (бэкенды `codex`/`claude` или custom-обёртка
+  без такой поддержки), `cost_usd` и `tokens` — оба `null`.
 - **`model`** берётся из `--model <id>` (или `MODEL=` в `make eval`) и также
   экспортируется в подпроцесс агента как `BENCH_MODEL`. По умолчанию `null`.
 
@@ -205,8 +205,12 @@ JSON: completeness, accuracy и evidence, каждый 1–5 с обоснова
 
 ```bash
 export OPENROUTER_API_KEY=...   # или положить в .env, файл в .gitignore
-make eval TASK=implementation AGENT=custom AGENT_CMD=./scripts/omp-runner.sh MODEL=z-ai/glm-5.3
+make eval TASK=implementation AGENT=custom AGENT_CMD=$PWD/scripts/omp-runner.sh MODEL=z-ai/glm-5.3
 ```
+
+Путь обязан быть абсолютным: раннер запускает custom-команду агента с `cwd`,
+указывающим на временный per-fixture workspace, поэтому относительный путь
+вроде `./scripts/omp-runner.sh` падает с "custom agent command not found".
 
 `scripts/omp-runner.sh` требует `BENCH_MODEL` (или `OMP_MODEL`) и
 `OPENROUTER_API_KEY`, и подхватывает файл `.env` рядом с репозиторием, если

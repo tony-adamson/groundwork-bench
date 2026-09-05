@@ -1,6 +1,11 @@
 #!/bin/bash
 # omp (oh-my-pi) wrapper for groundwork-bench custom agent backend.
-# Receives the prompt on stdin, runs `omp -p` in the workspace (cwd).
+# Receives the prompt on stdin, runs `omp -p --mode json` in the workspace
+# (cwd). The JSON event stream is teed to stdout (so the runner's error-tail
+# logging still sees agent output) and to a temp file, which is then handed
+# to scripts/omp_usage.py to extract omp's own exact cost/token usage and
+# write it to $BENCH_USAGE_FILE for the runner to pick up (see omp_usage.py
+# for the dedup rule this relies on).
 #
 # Model id form for OpenRouter (CONFIRMED via `strings` on the installed omp
 # binary, which embeds catalog ids like "openrouter/google/gemini-x" and
@@ -42,4 +47,16 @@ if [ -z "${OPENROUTER_API_KEY:-}" ]; then
 fi
 
 prompt=$(cat)
-exec omp -p --no-session --model "$model" "$prompt"
+
+stream_file=$(mktemp)
+trap 'rm -f "$stream_file"' EXIT
+
+status=0
+omp -p --mode json --no-session --model "$model" "$prompt" | tee "$stream_file" || status=$?
+
+if [ -n "${BENCH_USAGE_FILE:-}" ]; then
+  # Best-effort: write the sidecar even if omp exited non-zero above.
+  python3 "$(dirname "$0")/omp_usage.py" "$stream_file" "$BENCH_USAGE_FILE" || true
+fi
+
+exit "$status"

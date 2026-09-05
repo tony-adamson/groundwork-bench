@@ -1,5 +1,6 @@
 """Runner and judge integration tests for agent-backed eval wiring."""
 from types import SimpleNamespace
+import json
 import os
 import sys
 from pathlib import Path
@@ -401,7 +402,6 @@ def test_run_fixture_leaves_no_result_dir_when_agent_fails(monkeypatch, tmp_path
 
 def test_run_fixture_records_positive_wall_seconds(monkeypatch, tmp_path):
     task = tasks.get_task("current-state")
-    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     monkeypatch.setattr(runner_mod, "RESULTS_DIR", tmp_path / "results")
     monkeypatch.setattr(
         runner_mod, "_prepare_workspace",
@@ -421,30 +421,39 @@ def test_run_fixture_records_positive_wall_seconds(monkeypatch, tmp_path):
     assert result["wall_seconds"] > 0
 
 
-def test_run_fixture_computes_cost_from_openrouter_usage_delta(monkeypatch, tmp_path):
+def test_run_fixture_reads_cost_and_tokens_from_usage_file(monkeypatch, tmp_path):
     task = tasks.get_task("current-state")
-    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     monkeypatch.setattr(runner_mod, "RESULTS_DIR", tmp_path / "results")
     monkeypatch.setattr(
         runner_mod, "_prepare_workspace",
         lambda fixture, tmp, task_arg, backend: tmp,
     )
-    monkeypatch.setattr(
-        runner_mod, "_run_agent",
-        lambda workspace_arg, task_arg, backend, request_text=None: "CURRENT_STATE_COMPLETE",
-    )
-    usage_values = iter([1.00, 1.25])
-    monkeypatch.setattr(runner_mod, "_openrouter_usage", lambda: next(usage_values))
+
+    def fake_run_agent(workspace_arg, task_arg, backend, request_text=None):
+        # Simulates scripts/omp-runner.sh writing the sidecar the runner
+        # points BENCH_USAGE_FILE at before launching the agent subprocess.
+        usage_file = Path(os.environ["BENCH_USAGE_FILE"])
+        usage_file.write_text(json.dumps({
+            "cost_usd": 0.0123,
+            "input_tokens": 100,
+            "output_tokens": 20,
+            "cache_read_tokens": 5,
+            "reasoning_tokens": 3,
+            "turns": 1,
+        }))
+        return "CURRENT_STATE_COMPLETE"
+
+    monkeypatch.setattr(runner_mod, "_run_agent", fake_run_agent)
 
     result = runner_mod.run_fixture(
         "mini-api", task, SimpleNamespace(name="fake"), judge_backend=None)
 
-    assert result["cost_usd"] == 0.25
+    assert result["cost_usd"] == 0.0123
+    assert result["tokens"] == {"input": 100, "output": 20, "cache_read": 5, "reasoning": 3}
 
 
-def test_run_fixture_cost_is_none_and_fetcher_unused_without_key(monkeypatch, tmp_path):
+def test_run_fixture_cost_and_tokens_are_none_without_usage_file(monkeypatch, tmp_path):
     task = tasks.get_task("current-state")
-    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     monkeypatch.setattr(runner_mod, "RESULTS_DIR", tmp_path / "results")
     monkeypatch.setattr(
         runner_mod, "_prepare_workspace",
@@ -454,19 +463,16 @@ def test_run_fixture_cost_is_none_and_fetcher_unused_without_key(monkeypatch, tm
         runner_mod, "_run_agent",
         lambda workspace_arg, task_arg, backend, request_text=None: "CURRENT_STATE_COMPLETE",
     )
-    calls = []
-    monkeypatch.setattr(runner_mod, "_openrouter_usage", lambda: calls.append(1) or 9.99)
 
     result = runner_mod.run_fixture(
         "mini-api", task, SimpleNamespace(name="fake"), judge_backend=None)
 
     assert result["cost_usd"] is None
-    assert calls == []
+    assert result["tokens"] is None
 
 
 def test_run_fixture_model_flag_sets_env_and_record(monkeypatch, tmp_path):
     task = tasks.get_task("current-state")
-    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     monkeypatch.delenv("BENCH_MODEL", raising=False)
     monkeypatch.setattr(runner_mod, "RESULTS_DIR", tmp_path / "results")
     monkeypatch.setattr(
