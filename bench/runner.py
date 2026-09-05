@@ -7,10 +7,13 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.request
 from pathlib import Path
 
 import agents as agent_mod
@@ -29,6 +32,25 @@ JUDGE_WEIGHT = 0.3
 
 RUN_TIMEOUT = 20 * 60  # 20 minutes, above the 15-minute floor.
 DEFAULT_TOLERANCE = 0.05
+
+
+def _openrouter_usage() -> float | None:
+    """Read cumulative USD usage on the OpenRouter key. Best-effort: any
+    failure (missing key, network, unexpected response shape) returns None
+    rather than crashing the run."""
+    api_key = os.environ.get("OPENROUTER_API_KEY")
+    if not api_key:
+        return None
+    try:
+        req = urllib.request.Request(
+            "https://openrouter.ai/api/v1/key",
+            headers={"Authorization": f"Bearer {api_key}"},
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            payload = json.loads(resp.read())
+        return float(payload["data"]["usage"])
+    except Exception:
+        return None
 
 
 def discover_fixtures() -> list[str]:
@@ -87,15 +109,43 @@ def run_fixture(
     backend: agent_mod.CodexBackend | agent_mod.ClaudeBackend | agent_mod.CustomBackend,
     judge_backend: agent_mod.CodexBackend | agent_mod.ClaudeBackend
     | agent_mod.CustomBackend | None,
+    model: str | None = None,
 ) -> dict:
     gt = score_mod.load_ground_truth(task.ground_truth_path(fixture))
     request_text = task.request_text(fixture)
     timestamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
 
+    # Exported so a custom agent subprocess (e.g. scripts/omp-runner.sh) can
+    # read the requested model; subprocess.run(..., env=None) inherits this.
+    if model:
+        os.environ["BENCH_MODEL"] = model
+
+    # Cost is sampled strictly around the agent-under-test run below, before
+    # the judge (which may use the same OpenRouter key) is ever invoked, so
+    # the delta excludes judge cost.
+    has_openrouter_key = bool(os.environ.get("OPENROUTER_API_KEY"))
+    usage_before = _openrouter_usage() if has_openrouter_key else None
+
     with tempfile.TemporaryDirectory() as tmpname:
         workspace = _prepare_workspace(fixture, Path(tmpname), task, backend)
         print(f"[{fixture}] running {backend.name} in {workspace} ...", flush=True)
+        start = time.monotonic()
         report_text = _run_agent(workspace, task, backend, request_text=request_text)
+        wall_seconds = time.monotonic() - start
+
+    usage_after = _openrouter_usage() if has_openrouter_key else None
+    if (
+        has_openrouter_key
+        and usage_before is not None
+        and usage_after is not None
+        and usage_after - usage_before == 0
+    ):
+        # OpenRouter usage accounting can lag briefly; absorb it once.
+        time.sleep(2)
+        usage_after = _openrouter_usage()
+    cost_usd = None
+    if usage_before is not None and usage_after is not None:
+        cost_usd = round(usage_after - usage_before, 6)
 
     # Create the result dir only after the agent produced output, so failed or
     # timed-out runs do not leave empty results/<fixture>/<timestamp>/ dirs.
@@ -126,6 +176,9 @@ def run_fixture(
         "fixture": fixture,
         "agent": backend.name,
         "judge_agent": judge_backend.name if judge_result else None,
+        "model": model,
+        "wall_seconds": round(wall_seconds, 3),
+        "cost_usd": cost_usd,
         "timestamp": timestamp,
         "deterministic": deterministic,
         "judge": judge_result,
@@ -142,16 +195,29 @@ def run_fixture(
 
 def write_aggregate(results: list[dict], task: task_mod.Task) -> dict:
     finals = [r["final_score"] for r in results]
+    wall_values = [r.get("wall_seconds") for r in results]
+    cost_values = [r.get("cost_usd") for r in results]
     # Record which agent produced this aggregate so comparisons across agents
     # are unambiguous. All fixtures in a run share one backend, so use the first.
     aggregate = {
         "task": task.name,
         "agent": results[0].get("agent") if results else None,
         "judge_agent": results[0].get("judge_agent") if results else None,
+        "model": results[0].get("model") if results else None,
         "generated_at": dt.datetime.now().isoformat(timespec="seconds"),
         "fixtures": {r["fixture"]: r["final_score"] for r in results},
         "aggregate_final": round(sum(finals) / len(finals), 4) if finals else 0.0,
         "runs": {r["fixture"]: r["timestamp"] for r in results},
+        "wall_seconds": {r["fixture"]: r.get("wall_seconds") for r in results},
+        "cost_usd": {r["fixture"]: r.get("cost_usd") for r in results},
+        "wall_seconds_total": (
+            round(sum(w for w in wall_values if w is not None), 3)
+            if any(w is not None for w in wall_values) else None
+        ),
+        "cost_usd_total": (
+            round(sum(c for c in cost_values if c is not None), 6)
+            if any(c is not None for c in cost_values) else None
+        ),
     }
     RESULTS_DIR.mkdir(exist_ok=True)
     (RESULTS_DIR / "latest.json").write_text(json.dumps(aggregate, indent=2, ensure_ascii=False))
@@ -189,6 +255,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--agent", default="codex", help="agent backend: codex, claude, custom")
     parser.add_argument("--agent-bin", help="agent CLI binary for built-in backends")
     parser.add_argument("--agent-cmd", help="command for --agent custom")
+    parser.add_argument(
+        "--model", help="model id recorded in results and exported to the agent "
+        "subprocess as BENCH_MODEL")
     parser.add_argument("--codex-bin", help=argparse.SUPPRESS)
     parser.add_argument("--no-judge", action="store_true", help="skip the LLM judge")
     parser.add_argument(
@@ -249,7 +318,10 @@ def main() -> None:
         raise SystemExit(2) from exc
 
     try:
-        results = [run_fixture(f, task, backend, judge_backend) for f in fixtures]
+        results = [
+            run_fixture(f, task, backend, judge_backend, model=args.model)
+            for f in fixtures
+        ]
     except (agent_mod.AgentRunError, RuntimeError) as exc:
         print(str(exc), file=sys.stderr)
         raise SystemExit(1) from exc

@@ -182,6 +182,46 @@ JSON: completeness, accuracy и evidence, каждый 1–5 с обоснова
 он есть; пока отдельный baseline не закоммичен, gate после скоринга
 пропускается.
 
+## Стоимость и время прогона
+
+Каждый прогон записывает `wall_seconds` (wall-clock время вокруг подпроцесса
+агента), `cost_usd` и `model` в `score.json` каждой fixture и в сквозной
+`results/latest.json` (по fixture, плюс `wall_seconds_total` и
+`cost_usd_total`).
+
+- **`wall_seconds`** измеряется всегда, для любого бэкенда.
+- **`cost_usd`** — дельта USD-usage ключа OpenRouter
+  (`GET https://openrouter.ai/api/v1/key`), снятая непосредственно до и после
+  подпроцесса тестируемого агента, строго исключая вызов судьи (он идёт после
+  того, как дельта уже посчитана). Показатель осмыслен только если ключ **не
+  используется параллельно** чем-то ещё во время прогона. Если
+  `OPENROUTER_API_KEY` не задан, `cost_usd` = `null` и запрос не делается. Для
+  бэкендов `codex`/`claude` `cost_usd` обычно `null` (ключ OpenRouter не
+  участвует).
+- **`model`** берётся из `--model <id>` (или `MODEL=` в `make eval`) и также
+  экспортируется в подпроцесс агента как `BENCH_MODEL`. По умолчанию `null`.
+
+**omp (oh-my-pi) как custom-бэкенд** через OpenRouter:
+
+```bash
+export OPENROUTER_API_KEY=...   # или положить в .env, файл в .gitignore
+make eval TASK=implementation AGENT=custom AGENT_CMD=./scripts/omp-runner.sh MODEL=z-ai/glm-5.3
+```
+
+`scripts/omp-runner.sh` требует `BENCH_MODEL` (или `OMP_MODEL`) и
+`OPENROUTER_API_KEY`, и подхватывает файл `.env` рядом с репозиторием, если
+он есть. Форма model-id для OpenRouter — см. заголовок скрипта
+(`openrouter/<vendor>/<model>` подтверждена; голая форма `vendor/model` не
+проверялась здесь).
+
+**Пиннинг провайдера внутри OpenRouter** (какой апстрим-хост обслуживает
+модель, например Together vs Novita): `omp` даёт доступ только к собственным
+routing-вариантам OpenRouter (`:nitro`, `:floor`, `:online`, `:exacto` — через
+`providers.openrouterVariant` или суффиксом в model-id) — CLI-флага или env
+для пиннинга конкретного именованного провайдера нет. Пиннить провайдера
+нужно в настройках аккаунта OpenRouter (Provider Preferences > allowed
+providers).
+
 ## Результаты (реальный прогон)
 
 Эталонный прогон 2026-07-07 на Claude Code CLI 2.1.201 (подписка, без API-ключа).

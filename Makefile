@@ -3,6 +3,7 @@ AGENT ?= codex
 TASK ?= current-state
 AGENT_BIN ?=
 AGENT_CMD ?=
+MODEL ?=
 
 RUNNER_ARGS := --task $(TASK) --agent $(AGENT)
 ifneq ($(strip $(AGENT_BIN)),)
@@ -10,6 +11,9 @@ RUNNER_ARGS += --agent-bin $(AGENT_BIN)
 endif
 ifneq ($(strip $(AGENT_CMD)),)
 RUNNER_ARGS += --agent-cmd $(AGENT_CMD)
+endif
+ifneq ($(strip $(MODEL)),)
+RUNNER_ARGS += --model $(MODEL)
 endif
 
 .PHONY: eval eval-one test
